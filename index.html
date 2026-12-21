@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>520 紀念日即時動態卡片</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: M PLUS Rounded 1c (圓體數字與字型) & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        posterBg: '#1B1B1B',
+                        posterCrimson: '#E61C43',
+                    },
+                    fontFamily: {
+                        rounded: ['"M PLUS Rounded 1c"', '"Noto Sans TC"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 確保背景色與字型渲染極致銳利 */
+        body {
+            background-color: #1B1B1B;
+            color: #FFFFFF;
+            font-family: "M PLUS Rounded 1c", "Noto Sans TC", sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: hidden;
+        }
+
+        /* 數字等寬對齊，避免每秒跳動時文字晃動 */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* 自訂日期選擇器在暗色模式下的圖示顏色 */
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+            opacity: 0.75;
+            transition: opacity 0.2s;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator:hover {
+            opacity: 1;
+        }
+
+        /* 純淨模式淡出過渡 */
+        .ui-transition {
+            transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .pure-hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(16px);
+        }
+
+        /* 隱藏捲軸但保留可捲動性 (小螢幕膠囊列) */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen w-full flex flex-col items-center justify-between selection:bg-[#E61C43] selection:text-white relative">
+
+    <!-- 頂部保留純淨留白，維持海報視覺重心 -->
+    <div class="w-full h-8 sm:h-12 shrink-0"></div>
+
+    <!-- 主視覺海報區 (置中) -->
+    <main id="poster-stage" class="flex-1 w-full flex flex-col items-center justify-center px-5 py-4 select-none">
+        
+        <!-- 卡片核心容器：寬度自適應文字，確保紅色橫幅與上方日期列完美對齊 -->
+        <div class="inline-flex flex-col items-center max-w-full">
+            
+            <!-- 1. 超大粗體圓潤數字 -->
+            <div id="big-number"
+                 class="text-[108px] sm:text-[152px] md:text-[184px] font-extrabold leading-[0.88] tracking-[-0.03em] text-white tabular-nums mb-4 sm:mb-6 transition-all duration-300">
+                520
+            </div>
+
+            <!-- 2. 日期列 (左側堆疊年份 + 右側日期與文字) -->
+            <div class="flex items-center justify-center gap-1.5 sm:gap-2.5 mb-2.5 sm:mb-3.5 w-full">
+                <!-- 堆疊雙行年份 (例如 20 / 26) -->
+                <div class="flex flex-col items-center justify-center font-bold text-[19px] sm:text-[26px] md:text-[30px] leading-[0.88] tracking-tight text-white tabular-nums pt-0.5">
+                    <span id="year-top">20</span>
+                    <span id="year-bottom">26</span>
+                </div>
+                <!-- 右側大字日期與交往文案 -->
+                <div id="date-text"
+                     class="font-bold text-[34px] sm:text-[48px] md:text-[56px] leading-none tracking-[0.02em] text-white whitespace-nowrap">
+                    12.18開始交往
+                </div>
+            </div>
+
+            <!-- 3. 鮮明洋紅/緋紅橫幅框 (#E61C43) -->
+            <div class="w-full bg-[#E61C43] px-4 py-2.5 sm:px-6 sm:py-3.5 flex flex-col items-center justify-center text-center shadow-lg shadow-black/20">
+                <div id="banner-line-1"
+                     class="font-bold text-[20px] sm:text-[27px] md:text-[31px] leading-[1.2] tracking-[0.04em] text-white tabular-nums">
+                    2028.5.20
+                </div>
+                <div id="banner-line-2"
+                     class="font-bold text-[19px] sm:text-[25px] md:text-[29px] leading-[1.35] tracking-[0.03em] text-white mt-0.5">
+                    會是你們在一起的第520天
+                </div>
+            </div>
+        </div>
+
+        <!-- 即時狀態與倒數資訊 (低調灰字，不干擾主視覺) -->
+        <div id="live-status-area" class="mt-8 sm:mt-10 flex flex-col items-center gap-2 text-center max-w-md w-full px-2">
+            <!-- 紀念日追蹤模式專用進度條 -->
+            <div id="progress-wrapper" class="hidden w-full max-w-[280px] sm:max-w-[340px] mb-1">
+                <div class="flex justify-between text-[11px] sm:text-xs text-neutral-400 mb-1 tabular-nums">
+                    <span id="progress-label">達成進度</span>
+                    <span id="progress-percent">0%</span>
+                </div>
+                <div class="w-full h-1.5 bg-neutral-800 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-[#E61C43] rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- 即時倒數 / 隔日更新提示 -->
+            <div id="countdown-text" class="text-xs sm:text-sm text-neutral-400 tracking-wide tabular-nums">
+                距離隔日更新還有 00:00:00
+            </div>
+
+            <!-- 系統即時時鐘 -->
+            <div class="flex items-center gap-2 text-[11px] sm:text-xs text-neutral-500 tracking-wider tabular-nums">
+                <span class="inline-block w-1.5 h-1.5 rounded-full bg-[#E61C43] animate-pulse"></span>
+                <span id="live-clock">2026.12.18 00:00:00</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- 底部浮動控制列 (半透明毛玻璃質感，純淨模式時自動隱藏) -->
+    <footer id="control-bar" class="ui-transition w-full max-w-2xl px-3 pb-4 sm:pb-6 pt-2 shrink-0 z-20">
+        <div class="bg-[#242424]/85 backdrop-blur-md border border-white/10 rounded-2xl p-3 sm:p-4 shadow-2xl flex flex-col gap-3">
+            
+            <!-- 第一排：模式切換 + 快捷操作按鈕 -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <!-- 雙模式切換膠囊 -->
+                <div class="inline-flex bg-[#161616] p-1 rounded-xl border border-white/5">
+                    <button id="btn-mode-today" type="button"
+                            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer">
+                        今天開始
+                    </button>
+                    <button id="btn-mode-track" type="button"
+                            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer">
+                        紀念日追蹤
+                    </button>
+                </div>
+
+                <!-- 動作按鈕：儲存圖片 & 純淨模式 -->
+                <div class="flex items-center gap-2">
+                    <button id="btn-download" type="button"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-xs sm:text-sm font-bold text-white transition-all cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+                        </svg>
+                        <span>儲存圖片</span>
+                    </button>
+                    <button id="btn-pure-mode" type="button" title="隱藏控制列 (純淨模式)"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-xs sm:text-sm font-bold text-white transition-all cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                        </svg>
+                        <span>純淨模式</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 紀念日追蹤專屬設定列 (僅在追蹤模式顯示) -->
+            <div id="track-options" class="hidden flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+                <div class="flex items-center gap-2">
+                    <label for="start-date-input" class="text-xs text-neutral-400 font-medium whitespace-nowrap">交往日期</label>
+                    <input id="start-date-input" type="date" value="2026-12-18"
+                           class="bg-[#161616] text-white text-xs sm:text-sm font-bold px-2.5 py-1.5 rounded-lg border border-white/10 focus:outline-none focus:border-[#E61C43] tabular-nums">
+                </div>
+                <div class="flex items-center gap-1 bg-[#161616] p-1 rounded-lg border border-white/5">
+                    <button id="btn-display-elapsed" type="button"
+                            class="px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer">
+                        已在一起
+                    </button>
+                    <button id="btn-display-remaining" type="button"
+                            class="px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer">
+                        倒數天數
+                    </button>
+                </div>
+            </div>
+
+            <!-- 第二排：里程碑快速切換膠囊 -->
+            <div class="flex items-center gap-2 pt-2 border-t border-white/10 overflow-x-auto no-scrollbar">
+                <span class="text-xs text-neutral-400 font-medium shrink-0">里程碑</span>
+                <div id="milestone-pills" class="flex items-center gap-1.5">
+                    <button data-days="100" type="button" class="milestone-btn px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer shrink-0">100天</button>
+                    <button data-days="365" type="button" class="milestone-btn px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer shrink-0">365天</button>
+                    <button data-days="520" type="button" class="milestone-btn px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer shrink-0">520天</button>
+                    <button data-days="1000" type="button" class="milestone-btn px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer shrink-0">1000天</button>
+                    <button data-days="1314" type="button" class="milestone-btn px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer shrink-0">1314天</button>
+                </div>
+            </div>
+
+        </div>
+    </footer>
+
+    <!-- 純淨模式退出浮動提示 (僅在純淨模式點擊或懸停時方便恢復) -->
+    <button id="btn-exit-pure" type="button"
+            class="hidden fixed bottom-5 right-5 z-30 px-3.5 py-2 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-xs font-bold text-white/80 border border-white/10 transition-all cursor-pointer">
+        退出純淨模式
+    </button>
+
+    <!-- 自訂 Toast 提示框 (取代 alert) -->
+    <div id="toast"
+         class="fixed top-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-[#2A2A2A] border border-white/15 text-white text-xs sm:text-sm font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300 -translate-y-2">
+        訊息提示
+    </div>
+
+    <script>
+        /**
+         * 520 紀念日即時動態卡片邏輯
+         * 使用本地日期 (year, monthIndex, day) 進行精準曆法運算，完全避免 UTC 時區偏移問題。
+         */
+        (function () {
+            // 應用程式狀態
+            const state = {
+                mode: 'today',            // 'today' (今天開始) | 'track' (紀念日追蹤)
+                milestone: 520,           // 目標里程碑天數
+                customStartDate: '2026-12-18', // 追蹤模式的預設交往日期
+                trackDisplay: 'elapsed',  // 'elapsed' (已在一起天數) | 'remaining' (倒數天數)
+                pureMode: false           // 是否開啟純淨模式
+            };
+
+            // 儲存當前計算後的畫面資料，供 Canvas 匯出圖片直接取用
+            let currentRenderData = {
+                bigNumber: '520',
+                yearTop: '20',
+                yearBottom: '26',
+                dateText: '12.18開始交往',
+                bannerLine1: '2028.5.20',
+                bannerLine2: '會是你們在一起的第520天'
+            };
+
+            // DOM 元素參考
+            const els = {
+                bigNumber: document.getElementById('big-number'),
+                yearTop: document.getElementById('year-top'),
+                yearBottom: document.getElementById('year-bottom'),
+                dateText: document.getElementById('date-text'),
+                bannerLine1: document.getElementById('banner-line-1'),
+                bannerLine2: document.getElementById('banner-line-2'),
+                liveClock: document.getElementById('live-clock'),
+                countdownText: document.getElementById('countdown-text'),
+                progressWrapper: document.getElementById('progress-wrapper'),
+                progressLabel: document.getElementById('progress-label'),
+                progressPercent: document.getElementById('progress-percent'),
+                progressBar: document.getElementById('progress-bar'),
+                controlBar: document.getElementById('control-bar'),
+                trackOptions: document.getElementById('track-options'),
+                startDateInput: document.getElementById('start-date-input'),
+                btnModeToday: document.getElementById('btn-mode-today'),
+                btnModeTrack: document.getElementById('btn-mode-track'),
+                btnDisplayElapsed: document.getElementById('btn-display-elapsed'),
+                btnDisplayRemaining: document.getElementById('btn-display-remaining'),
+                milestoneBtns: document.querySelectorAll('.milestone-btn'),
+                btnDownload: document.getElementById('btn-download'),
+                btnPureMode: document.getElementById('btn-pure-mode'),
+                btnExitPure: document.getElementById('btn-exit-pure'),
+                posterStage: document.getElementById('poster-stage'),
+                toast: document.getElementById('toast')
+            };
+
+            let toastTimer = null;
+
+            /**
+             * 顯示自訂浮動提示
+             */
+            function showToast(message) {
+                els.toast.textContent = message;
+                els.toast.classList.remove('opacity-0', '-translate-y-2', 'pointer-events-none');
+                els.toast.classList.add('opacity-100', 'translate-y-0');
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    els.toast.classList.add('opacity-0', '-translate-y-2', 'pointer-events-none');
+                    els.toast.classList.remove('opacity-100', 'translate-y-0');
+                }, 2600);
+            }
+
+            /**
+             * 補零工具 (例如 5 -> "05")
+             */
+            function pad2(n) {
+                return String(n).padStart(2, '0');
+            }
+
+            /**
+             * 解析 YYYY-MM-DD 為本地午夜 00:00:00 的 Date 物件
+             */
+            function parseLocalDate(dateStr) {
+                const parts = dateStr.split('-').map(Number);
+                if (parts.length !== 3 || parts.some(isNaN)) {
+                    const now = new Date();
+                    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                }
+                return new Date(parts[0], parts[1] - 1, parts[2]);
+            }
+
+            /**
+             * 計算包含起始日在內的第 N 天目標日期 (起始日為第 1 天，故加上 milestone - 1 天)
+             * 例如：2026-12-18 + (520 - 1) 天 = 2028-05-20 (自動精準處理 2028 閏年)
+             */
+            function getTargetDate(startDate, milestone) {
+                return new Date(
+                    startDate.getFullYear(),
+                    startDate.getMonth(),
+                    startDate.getDate() + (milestone - 1)
+                );
+            }
+
+            /**
+             * 計算兩個本地午夜日期之間的天數差 (b - a)
+             */
+            function diffCalendarDays(dateA, dateB) {
+                const utcA = Date.UTC(dateA.getFullYear(), dateA.getMonth(), dateA.getDate());
+                const utcB = Date.UTC(dateB.getFullYear(), dateB.getMonth(), dateB.getDate());
+                return Math.round((utcB - utcA) / 86400000);
+            }
+
+            /**
+             * 更新按鈕與控制列的選中狀態樣式
+             */
+            function updateControlStyles() {
+                // 模式按鈕
+                if (state.mode === 'today') {
+                    els.btnModeToday.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer bg-[#E61C43] text-white shadow';
+                    els.btnModeTrack.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer text-neutral-400 hover:text-white';
+                    els.trackOptions.classList.add('hidden');
+                    els.trackOptions.classList.remove('flex');
+                    els.progressWrapper.classList.add('hidden');
+                } else {
+                    els.btnModeTrack.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer bg-[#E61C43] text-white shadow';
+                    els.btnModeToday.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer text-neutral-400 hover:text-white';
+                    els.trackOptions.classList.remove('hidden');
+                    els.trackOptions.classList.add('flex');
+                    els.progressWrapper.classList.remove('hidden');
+                }
+
+                // 追蹤模式顯示切換 (已在一起 / 倒數天數)
+                if (state.trackDisplay === 'elapsed') {
+                    els.btnDisplayElapsed.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer bg-white/15 text-white';
+                    els.btnDisplayRemaining.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer text-neutral-400 hover:text-white';
+                } else {
+                    els.btnDisplayRemaining.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer bg-white/15 text-white';
+                    els.btnDisplayElapsed.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer text-neutral-400 hover:text-white';
+                }
+
+                // 里程碑膠囊
+                els.milestoneBtns.forEach(btn => {
+                    const days = Number(btn.dataset.days);
+                    if (days === state.milestone) {
+                        btn.className = 'milestone-btn px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer shrink-0 bg-[#E61C43] text-white shadow';
+                    } else {
+                        btn.className = 'milestone-btn px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer shrink-0 bg-white/10 text-neutral-300 hover:bg-white/20 hover:text-white';
+                    }
+                });
+            }
+
+            /**
+             * 核心每秒更新函式：同步系統時間、計算天數、更新海報與倒數計時
+             */
+            function tick() {
+                const now = new Date();
+                const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+                // 更新底部即時時鐘
+                els.liveClock.textContent = `${now.getFullYear()}.${pad2(now.getMonth() + 1)}.${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+
+                // 決定起始日
+                const startDate = state.mode === 'today'
+                    ? todayMidnight
+                    : parseLocalDate(state.customStartDate);
+
+                // 計算目標里程碑日期
+                const targetDate = getTargetDate(startDate, state.milestone);
+
+                // 拆解起始年份為上下兩行 (例如 2026 -> "20" & "26")
+                const yearStr = String(startDate.getFullYear()).padStart(4, '0');
+                const yearTop = yearStr.slice(0, 2);
+                const yearBottom = yearStr.slice(2, 4);
+                const dateText = `${startDate.getMonth() + 1}.${startDate.getDate()}開始交往`;
+                const targetDateStr = `${targetDate.getFullYear()}.${targetDate.getMonth() + 1}.${targetDate.getDate()}`;
+
+                let bigNumberStr = String(state.milestone);
+                let bannerLine1 = targetDateStr;
+                let bannerLine2 = `會是你們在一起的第${state.milestone}天`;
+
+                if (state.mode === 'today') {
+                    // 「今天開始」模式：顯示距離明日 00:00:00 自動換日的倒數
+                    const tomorrowMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+                    const diffMs = Math.max(0, tomorrowMidnight - now);
+                    const hrs = Math.floor(diffMs / 3600000);
+                    const mins = Math.floor((diffMs % 3600000) / 60000);
+                    const secs = Math.floor((diffMs % 60000) / 1000);
+                    els.countdownText.textContent = `距離隔日更新還有 ${pad2(hrs)}:${pad2(mins)}:${pad2(secs)}`;
+                } else {
+                    // 「紀念日追蹤」模式：計算已在一起天數 (含起始日為第 1 天)
+                    const daysSinceStart = diffCalendarDays(startDate, todayMidnight) + 1;
+                    const daysRemaining = diffCalendarDays(todayMidnight, targetDate);
+
+                    // 決定大數字顯示內容
+                    if (state.trackDisplay === 'elapsed') {
+                        bigNumberStr = daysSinceStart >= 1 ? String(daysSinceStart) : '0';
+                    } else {
+                        bigNumberStr = daysRemaining > 0 ? String(daysRemaining) : '0';
+                    }
+
+                    // 動態調整橫幅文案
+                    if (daysSinceStart < 1) {
+                        const waitDays = Math.abs(daysSinceStart) + 1;
+                        bannerLine1 = targetDateStr;
+                        bannerLine2 = `距離開始還有 ${waitDays} 天`;
+                    } else if (daysRemaining > 0) {
+                        bannerLine1 = targetDateStr;
+                        bannerLine2 = state.trackDisplay === 'elapsed'
+                            ? `已經在一起第 ${daysSinceStart} 天`
+                            : `距離第${state.milestone}天還有 ${daysRemaining} 天`;
+                    } else if (daysRemaining === 0) {
+                        bannerLine1 = targetDateStr;
+                        bannerLine2 = `今天是你們在一起的第${state.milestone}天！`;
+                    } else {
+                        bannerLine1 = targetDateStr;
+                        bannerLine2 = `已達成第${state.milestone}天（共 ${daysSinceStart} 天）`;
+                    }
+
+                    // 更新進度條
+                    const clampedDays = Math.max(0, Math.min(daysSinceStart, state.milestone));
+                    const percent = Math.min(100, Math.max(0, (clampedDays / state.milestone) * 100));
+                    els.progressLabel.textContent = `邁向第 ${state.milestone} 天`;
+                    els.progressPercent.textContent = `${percent.toFixed(1)}%`;
+                    els.progressBar.style.width = `${percent}%`;
+
+                    // 精確到秒的倒數計時
+                    const targetEndMs = targetDate.getTime();
+                    const msToTarget = targetEndMs - now.getTime();
+                    if (msToTarget > 0) {
+                        const d = Math.floor(msToTarget / 86400000);
+                        const h = Math.floor((msToTarget % 86400000) / 3600000);
+                        const m = Math.floor((msToTarget % 3600000) / 60000);
+                        const s = Math.floor((msToTarget % 60000) / 1000);
+                        els.countdownText.textContent = `距離第 ${state.milestone} 天倒數：${d} 天 ${pad2(h)} 時 ${pad2(m)} 分 ${pad2(s)} 秒`;
+                    } else if (daysRemaining === 0) {
+                        els.countdownText.textContent = `恭喜達成第 ${state.milestone} 天里程碑！`;
+                    } else {
+                        const elapsedTotalMs = now.getTime() - startDate.getTime();
+                        const d = Math.floor(elapsedTotalMs / 86400000);
+                        const h = Math.floor((elapsedTotalMs % 86400000) / 3600000);
+                        const m = Math.floor((elapsedTotalMs % 3600000) / 60000);
+                        const s = Math.floor((elapsedTotalMs % 60000) / 1000);
+                        els.countdownText.textContent = `已攜手走過：${d} 天 ${pad2(h)} 時 ${pad2(m)} 分 ${pad2(s)} 秒`;
+                    }
+                }
+
+                // 寫入 DOM
+                els.bigNumber.textContent = bigNumberStr;
+                els.yearTop.textContent = yearTop;
+                els.yearBottom.textContent = yearBottom;
+                els.dateText.textContent = dateText;
+                els.bannerLine1.textContent = bannerLine1;
+                els.bannerLine2.textContent = bannerLine2;
+
+                // 同步供匯出圖片使用
+                currentRenderData = {
+                    bigNumber: bigNumberStr,
+                    yearTop,
+                    yearBottom,
+                    dateText,
+                    bannerLine1,
+                    bannerLine2
+                };
+            }
+
+            /**
+             * 使用 HTML5 Canvas 繪製 1080x1080 高畫質純淨卡片並下載 PNG
+             */
+            async function exportPosterPNG() {
+                try {
+                    if (document.fonts && document.fonts.ready) {
+                        await document.fonts.ready;
+                    }
+
+                    const size = 1080;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+
+                    // 1. 繪製深炭灰背景 (#1B1B1B)
+                    ctx.fillStyle = '#1B1B1B';
+                    ctx.fillRect(0, 0, size, size);
+
+                    const fontFamily = '"M PLUS Rounded 1c", "Noto Sans TC", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+
+                    // 2. 繪製超大粗體數字
+                    const bigNumText = currentRenderData.bigNumber;
+                    const bigFontSize = bigNumText.length >= 4 ? 270 : 340;
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.font = `800 ${bigFontSize}px ${fontFamily}`;
+                    ctx.fillText(bigNumText, size / 2, 415);
+
+                    // 3. 量測日期列寬度，確保置中且橫幅寬度完全對齊
+                    const dateFontSize = 96;
+                    const yearFontSize = 48;
+                    const gap = 18;
+
+                    ctx.font = `700 ${dateFontSize}px ${fontFamily}`;
+                    const dateTextWidth = ctx.measureText(currentRenderData.dateText).width;
+
+                    ctx.font = `700 ${yearFontSize}px ${fontFamily}`;
+                    const yearWidth = Math.max(
+                        ctx.measureText(currentRenderData.yearTop).width,
+                        ctx.measureText(currentRenderData.yearBottom).width
+                    );
+
+                    const totalRowWidth = yearWidth + gap + dateTextWidth;
+                    const rowStartX = (size - totalRowWidth) / 2;
+                    const rowCenterY = 635;
+
+                    // 繪製堆疊年份 (20 / 26)
+                    ctx.font = `700 ${yearFontSize}px ${fontFamily}`;
+                    ctx.textAlign = 'center';
+                    ctx.fillText(currentRenderData.yearTop, rowStartX + yearWidth / 2, rowCenterY - 22);
+                    ctx.fillText(currentRenderData.yearBottom, rowStartX + yearWidth / 2, rowCenterY + 22);
+
+                    // 繪製日期文案 (12.18開始交往)
+                    ctx.font = `700 ${dateFontSize}px ${fontFamily}`;
+                    ctx.textAlign = 'left';
+                    ctx.fillText(currentRenderData.dateText, rowStartX + yearWidth + gap, rowCenterY + 4);
+
+                    // 4. 繪製鮮明緋紅橫幅 (#E61C43)
+                    const bannerWidth = Math.max(totalRowWidth + 16, 620);
+                    const bannerHeight = 148;
+                    const bannerX = (size - bannerWidth) / 2;
+                    const bannerY = 708;
+
+                    ctx.fillStyle = '#E61C43';
+                    ctx.fillRect(bannerX, bannerY, bannerWidth, bannerHeight);
+
+                    // 5. 繪製橫幅內兩行白字
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.textAlign = 'center';
+                    ctx.font = `700 50px ${fontFamily}`;
+                    ctx.fillText(currentRenderData.bannerLine1, size / 2, bannerY + 48);
+
+                    ctx.font = `700 46px ${fontFamily}`;
+                    ctx.fillText(currentRenderData.bannerLine2, size / 2, bannerY + 104);
+
+                    // 觸發瀏覽器下載
+                    const dataUrl = canvas.toDataURL('image/png');
+                    const link = document.createElement('a');
+                    link.download = `milestone-${currentRenderData.bigNumber}-${currentRenderData.bannerLine1}.png`;
+                    link.href = dataUrl;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+
+                    showToast('已儲存 1080×1080 高畫質圖片！');
+                } catch (err) {
+                    console.error('圖片匯出失敗:', err);
+                    showToast('圖片產生失敗，請稍後再試');
+                }
+            }
+
+            /**
+             * 切換純淨模式 (隱藏所有控制項，呈現桌布級極簡時鐘)
+             */
+            function setPureMode(enabled) {
+                state.pureMode = enabled;
+                if (enabled) {
+                    els.controlBar.classList.add('pure-hidden');
+                    els.btnExitPure.classList.remove('hidden');
+                    showToast('已進入純淨模式，點擊畫面或按 ESC 恢復');
+                } else {
+                    els.controlBar.classList.remove('pure-hidden');
+                    els.btnExitPure.classList.add('hidden');
+                }
+            }
+
+            // 綁定事件監聽器
+            els.btnModeToday.addEventListener('click', () => {
+                state.mode = 'today';
+                updateControlStyles();
+                tick();
+            });
+
+            els.btnModeTrack.addEventListener('click', () => {
+                state.mode = 'track';
+                updateControlStyles();
+                tick();
+            });
+
+            els.startDateInput.addEventListener('change', (e) => {
+                if (e.target.value) {
+                    state.customStartDate = e.target.value;
+                    tick();
+                }
+            });
+
+            els.btnDisplayElapsed.addEventListener('click', () => {
+                state.trackDisplay = 'elapsed';
+                updateControlStyles();
+                tick();
+            });
+
+            els.btnDisplayRemaining.addEventListener('click', () => {
+                state.trackDisplay = 'remaining';
+                updateControlStyles();
+                tick();
+            });
+
+            els.milestoneBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.milestone = Number(btn.dataset.days);
+                    updateControlStyles();
+                    tick();
+                });
+            });
+
+            els.btnDownload.addEventListener('click', exportPosterPNG);
+
+            els.btnPureMode.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setPureMode(true);
+            });
+
+            els.btnExitPure.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setPureMode(false);
+            });
+
+            // 純淨模式下點擊主畫面任意處即可恢復控制列
+            els.posterStage.addEventListener('click', () => {
+                if (state.pureMode) {
+                    setPureMode(false);
+                }
+            });
+
+            // 按下 ESC 鍵退出純淨模式
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && state.pureMode) {
+                    setPureMode(false);
+                }
+            });
+
+            // 初始化啟動
+            updateControlStyles();
+            tick();
+            setInterval(tick, 1000);
+        })();
+    </script>
+</body>
+</html>
